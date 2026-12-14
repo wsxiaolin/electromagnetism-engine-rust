@@ -23,11 +23,11 @@ The engine computes point-charge electric fields, point-dipole magnetic fields, 
 
 ## Build for WebAssembly
 
-Install the Rust target and the `wasm-bindgen` command once:
+Install the Rust target and the `wasm-bindgen` command once. The CLI version must match the version in `Cargo.lock` (`0.2.130`):
 
 ```sh
 rustup target add wasm32-unknown-unknown
-cargo install wasm-bindgen-cli --locked
+cargo install wasm-bindgen-cli --version 0.2.130 --locked --jobs 2
 ```
 
 Build the browser-loadable package:
@@ -36,7 +36,7 @@ Build the browser-loadable package:
 sh scripts/build-wasm.sh
 ```
 
-The script builds `wasm32-unknown-unknown` and writes the generated JavaScript bindings and `.wasm` file into `pkg/`. This repository contains the engine and bindings only, with no web application.
+The script checks that `wasm-bindgen` CLI is exactly `0.2.130`, then runs a locked release build for `wasm32-unknown-unknown` and writes the browser `--target web` bindings and `.wasm` file into `pkg/`. This repository contains the engine and bindings only, with no web application.
 
 A browser host can load it like this:
 
@@ -49,6 +49,16 @@ const result = JSON.parse(run_json(JSON.stringify(request)));
 ```
 
 Native Rust callers can use `process_json(&str)` from the library.
+
+## Tests and CI
+
+Run the focused JSON API regression tests locally with:
+
+```sh
+cargo test --locked
+```
+
+GitHub Actions runs these tests for pull requests and pushes to `main`. The same low-resource job builds the browser WASM package using the pinned `wasm-bindgen-cli` version and uploads `pkg/` as the `electromagnetism-engine-wasm` artifact. The artifact is retained for 7 days and can be downloaded by downstream Web CI jobs.
 
 ## JSON request
 
