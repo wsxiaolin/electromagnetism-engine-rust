@@ -1,0 +1,59 @@
+name: Engine CI
+
+on:
+  push:
+  pull_request:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  CARGO_BUILD_JOBS: 2
+  WASM_BINDGEN_VERSION: 0.2.130
+
+jobs:
+  test-and-wasm:
+    name: Rust tests and WASM package
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache Rust dependencies and build outputs
+        uses: Swatinem/rust-cache@v2
+
+      - name: Ensure WASM target is installed
+        run: rustup target add wasm32-unknown-unknown
+
+      - name: Run engine regression tests
+        run: cargo test --locked
+
+      - name: Cache wasm-bindgen CLI
+        id: wasm-bindgen-cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cargo/bin/wasm-bindgen
+          key: wasm-bindgen-cli-${{ runner.os }}-${{ runner.arch }}-${{ env.WASM_BINDGEN_VERSION }}
+
+      - name: Install pinned wasm-bindgen CLI
+        if: steps.wasm-bindgen-cache.outputs.cache-hit != 'true'
+        run: cargo install wasm-bindgen-cli --version "$WASM_BINDGEN_VERSION" --locked --jobs "$CARGO_BUILD_JOBS"
+
+      - name: Build browser WASM package
+        run: sh scripts/build-wasm.sh
+
+      - name: Upload browser WASM package
+        uses: actions/upload-artifact@v4
+        with:
+          name: electromagnetism-engine-wasm
+          path: pkg/
+          if-no-files-found: error
+          retention-days: 7
