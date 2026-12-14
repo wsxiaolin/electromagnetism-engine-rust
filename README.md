@@ -58,7 +58,7 @@ Run the focused JSON API regression tests locally with:
 cargo test --locked
 ```
 
-GitHub Actions runs these tests for pushes and pull requests, including pushes to `main`. The same low-resource job builds the browser WASM package using the pinned `wasm-bindgen-cli` version and uploads `pkg/` as the `electromagnetism-engine-wasm` artifact. The artifact is retained for 7 days and can be downloaded by downstream Web CI jobs.
+GitHub Actions runs these tests for pull requests and pushes to `main`. The same low-resource job builds the browser WASM package using the pinned `wasm-bindgen-cli` version and uploads `pkg/` as the `electromagnetism-engine-wasm` artifact. The artifact is retained for 7 days and can be downloaded by downstream Web CI jobs.
 
 ## JSON request
 
